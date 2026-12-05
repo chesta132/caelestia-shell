@@ -1,5 +1,7 @@
 #include "qalculator.hpp"
 
+#include <algorithm>
+
 #include <qstringlist.h>
 #include <qtconcurrentrun.h>
 
