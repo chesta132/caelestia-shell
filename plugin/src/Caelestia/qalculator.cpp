@@ -73,9 +73,28 @@ QPair<QString, QString> Qalculator::evaluate(const QString& expr) {
     PrintOptions po;
     po.interval_display = INTERVAL_DISPLAY_SIGNIFICANT_DIGITS;
 
+    const std::string unlocalized =
+        CALCULATOR->unlocalizeExpression(expr.toStdString(), eo.parse_options);
+
     std::string parsed;
-    const std::string result = CALCULATOR->calculateAndPrint(
-        CALCULATOR->unlocalizeExpression(expr.toStdString(), eo.parse_options), 100, eo, po, &parsed);
+    po.number_fraction_format = FRACTION_FRACTIONAL;
+    const std::string frac = CALCULATOR->calculateAndPrint(unlocalized, 100, eo, po, &parsed);
+
+    po.number_fraction_format = FRACTION_DECIMAL;
+    const std::string dec = CALCULATOR->calculateAndPrint(unlocalized, 100, eo, po);
+
+    const auto strip = [](std::string s) {
+        s.erase(std::remove(s.begin(), s.end(), ' '), s.end());
+        return s;
+    };
+
+    std::string result;
+    if (frac == dec)
+        result = frac;
+    else if (strip(frac) == strip(parsed))
+        result = dec;
+    else
+        result = frac + " ≈ " + dec;
 
     QStringList messages;
     bool hasError = false;
