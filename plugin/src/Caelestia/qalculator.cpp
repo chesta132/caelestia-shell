@@ -34,8 +34,10 @@ QString Qalculator::eval(const QString& expr, bool printExpr) {
         return {};
     }
 
-    const auto [formatted, raw] = evaluate(expr);
-    return printExpr ? formatted : raw;
+    const auto r = evaluate(expr);
+    if (r.formatted.isEmpty())
+        return r.message;
+    return printExpr ? r.formatted : r.raw;
 }
 
 void Qalculator::evalAsync(const QString& expr) {
@@ -51,7 +53,7 @@ void Qalculator::evalAsync(const QString& expr) {
 
     QtConcurrent::run([expr] {
         return evaluate(expr);
-    }).then(this, [this, gen](const QPair<QString, QString>& result) {
+    }).then(this, [this, gen](const Result& result) {
         applyResult(gen, result);
     });
 }
@@ -68,7 +70,15 @@ bool Qalculator::busy() const {
     return m_busy;
 }
 
-QPair<QString, QString> Qalculator::evaluate(const QString& expr) {
+QString Qalculator::message() const {
+    return m_message;
+}
+
+bool Qalculator::messageIsError() const {
+    return m_messageIsError;
+}
+
+Qalculator::Result Qalculator::evaluate(const QString& expr) {
     const QMutexLocker locker(&s_calculatorMutex);
 
     const EvaluationOptions eo;
@@ -110,34 +120,46 @@ QPair<QString, QString> Qalculator::evaluate(const QString& expr) {
         }
         CALCULATOR->nextMessage();
     }
+    // We calculate twice, so the same message can show up twice
+    messages.removeDuplicates();
 
+    QString message;
     if (!messages.isEmpty()) {
         const auto joined = messages.join(u"; "_s);
         if (hasError)
             // TRANSLATORS: %1 = a message from Qalculate, we don't translate it
-            return { mark(u"error: %1"_s, { joined }), joined };
-        if (hasWarning)
+            message = mark(u"error: %1"_s, { joined });
+        else if (hasWarning)
             // TRANSLATORS: %1 = a message from Qalculate, we don't translate it
-            return { mark(u"warning: %1"_s, { joined }), joined };
-        return { joined, joined };
+            message = mark(u"warning: %1"_s, { joined });
+        else
+            message = joined;
     }
 
-    return { u"%1 = %2"_s.arg(parsed).arg(result), QString::fromStdString(result) };
+    // Messages are shown separately from the result so they don't take over the main view
+    if (hasError)
+        return { {}, {}, message, true };
+
+    return { u"%1 = %2"_s.arg(QString::fromStdString(parsed), QString::fromStdString(result)),
+             QString::fromStdString(dec), message, false };
 }
 
-void Qalculator::applyResult(quint64 gen, const QPair<QString, QString>& result) {
+void Qalculator::applyResult(quint64 gen, const Result& r) {
     if (gen != m_generation)
         return;
 
-    const auto& [formatted, raw] = result;
-
-    if (m_result != formatted) {
-        m_result = formatted;
+    if (m_result != r.formatted) {
+        m_result = r.formatted;
         emit resultChanged();
     }
-    if (m_rawResult != raw) {
-        m_rawResult = raw;
+    if (m_rawResult != r.raw) {
+        m_rawResult = r.raw;
         emit rawResultChanged();
+    }
+    if (m_message != r.message || m_messageIsError != r.isError) {
+        m_message = r.message;
+        m_messageIsError = r.isError;
+        emit messageChanged();
     }
 
     setBusy(false);
@@ -151,6 +173,11 @@ void Qalculator::clearResult() {
     if (!m_rawResult.isEmpty()) {
         m_rawResult.clear();
         emit rawResultChanged();
+    }
+    if (!m_message.isEmpty() || m_messageIsError) {
+        m_message.clear();
+        m_messageIsError = false;
+        emit messageChanged();
     }
 }
 
