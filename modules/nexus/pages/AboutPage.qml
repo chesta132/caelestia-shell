@@ -81,6 +81,13 @@ PageBase {
                     color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.body.medium
                 }
+
+                StyledText {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: "Chardy Labs"
+                    color: Colours.palette.m3onSurfaceVariant
+                    font: Tokens.font.body.small
+                }
             }
         }
 
