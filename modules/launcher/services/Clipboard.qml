@@ -255,6 +255,15 @@ Searcher {
         return ["sh", script, "image", dbFor(entry), entry.clipId, imagePath(entry)];
     }
 
+    function openPath(entry: var): string {
+        const format = (entry.preview.match(/^\[\[ binary data \S+ \S+ (\S+) \d+x\d+ \]\]$/)?.[1] ?? "").toLowerCase();
+        return `${imagePath(entry)}-open${format ? `.${format}` : ""}`;
+    }
+
+    function openImage(entry: var): void {
+        Quickshell.execDetached(["sh", script, "open", "-", imagePath(entry), openPath(entry)]);
+    }
+
     function textCommand(entry: var): var {
         // Up to 4 bytes per char
         return ["sh", script, "text", dbFor(entry), entry.clipId, `${GlobalConfig.launcher.clipboard.previewMaxChars * 4}`];

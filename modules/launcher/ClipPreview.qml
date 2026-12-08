@@ -157,6 +157,18 @@ Item {
                     }
                 }
 
+                // Clicking the image opens it in the default viewer
+                MouseArea {
+                    anchors.fill: parent
+
+                    enabled: root.shown?.image ?? false
+                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: {
+                        Clipboard.openImage(root.shown);
+                        root.screenState.launcher = false;
+                    }
+                }
+
                 StyledText {
                     anchors.fill: parent
                     anchors.margins: Tokens.padding.medium
