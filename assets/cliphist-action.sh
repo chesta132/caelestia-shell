@@ -67,6 +67,12 @@ image)
         fi
     fi
     ;;
+open)
+    # open <db> <cache-file> <out-file>: link or copy the cache file and open it with xdg-open
+    [ -s "$1" ] || exit 1
+    ln -f "$1" "$2" 2>/dev/null || cp -f "$1" "$2"
+    exec xdg-open "$2"
+    ;;
 copy)
     # copy <db> <id>: files are offered as text/uri-list so they paste as files
     tmp=$(mktemp)

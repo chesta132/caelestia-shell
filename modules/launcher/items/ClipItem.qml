@@ -76,6 +76,18 @@ Item {
                     }
                 }
             }
+
+            // Clicking the thumbnail opens the image in the default viewer instead of copying it
+            MouseArea {
+                anchors.fill: parent
+
+                enabled: root.modelData?.image ?? false
+                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                onClicked: {
+                    Clipboard.openImage(root.modelData);
+                    root.list.screenState.launcher = false;
+                }
+            }
         }
 
         Row {
