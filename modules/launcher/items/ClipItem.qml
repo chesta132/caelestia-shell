@@ -110,8 +110,8 @@ Item {
             StyledText {
                 anchors.verticalCenter: parent.verticalCenter
 
-                visible: root.modelData?.image ?? false
-                text: Tr.tr("Image")
+                visible: Boolean(root.modelData?.image || root.modelData?.file)
+                text: root.modelData?.file ? Tr.tr("Files") : Tr.tr("Image")
                 color: Colours.palette.m3outline
                 font: Tokens.font.label.medium
             }
